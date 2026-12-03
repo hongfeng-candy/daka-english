@@ -1,8 +1,28 @@
 (function () {
   const $ = s => document.querySelector(s);
   const $$ = s => Array.from(document.querySelectorAll(s));
-  const DICT = window.__DICT || {};
   const ARTICLES = window.ARTICLES || [];
+
+  /* 词典体积较大，按需加载，避免阻塞首屏 */
+  function dict() { return window.__DICT || {}; }
+  let dictLoading = false, dictCallbacks = [];
+  function loadDict(cb) {
+    if (window.__DICT && Object.keys(window.__DICT).length) { if (cb) cb(); return; }
+    if (cb) dictCallbacks.push(cb);
+    if (dictLoading) return;
+    dictLoading = true;
+    const s = document.createElement("script");
+    s.src = "data/dict.js";
+    s.async = true;
+    s.onload = () => {
+      dictLoading = false;
+      const cbs = dictCallbacks.slice();
+      dictCallbacks = [];
+      cbs.forEach(fn => { try { fn(); } catch (e) { /* ignore */ } });
+    };
+    s.onerror = () => { dictLoading = false; dictCallbacks = []; };
+    document.head.appendChild(s);
+  }
 
   /* ========== 通用 ========== */
   let toastTimer = null;
@@ -41,6 +61,7 @@
   }
 
   function lookup(raw) {
+    const DICT = dict();
     const w = String(raw).toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, "");
     if (!w) return null;
     let key = w, entry = DICT[w];
@@ -186,6 +207,19 @@
   /* ========== 查词抽屉 ========== */
   let sheetWord = null;
   function openSheet(raw) {
+    if (!(window.__DICT && Object.keys(window.__DICT).length)) {
+      $("#shWord").textContent = raw;
+      $("#shPhonetic").textContent = "";
+      $("#shMeaning").textContent = "词库加载中，请稍候…";
+      $("#shAdd").disabled = true;
+      $("#wordSheet").classList.remove("hidden");
+      loadDict(() => {
+        $("#wordSheet").classList.add("hidden");
+        renderArticle();
+        openSheet(raw);
+      });
+      return;
+    }
     const info = lookup(raw);
     if (!info) return;
     sheetWord = info;
@@ -643,6 +677,11 @@
     loadVoices();
     speechSynthesis.onvoiceschanged = loadVoices;
     initReminderUI();
+
+    // 词典后台加载，加载完成后刷新已收藏词的高亮
+    setTimeout(() => {
+      loadDict(() => { renderArticle(); });
+    }, 1200);
 
     // 注册 Service Worker（仅 http/https，用于离线与添加到主屏幕）
     if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {

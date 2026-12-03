@@ -1,12 +1,11 @@
 /* Service Worker：缓存应用外壳，支持离线打开与添加到主屏幕 */
-const CACHE = "daka-v1";
+const CACHE = "daka-v2";
 const ASSETS = [
   "./index.html",
   "./css/style.css",
   "./js/store.js",
   "./js/app.js",
   "./data/articles.js",
-  "./data/dict.js",
   "./manifest.webmanifest",
   "./icon.svg",
   "./icons/icon-192.png",
