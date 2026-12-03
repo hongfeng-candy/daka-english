@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6f5e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes">
+<title>每日打卡 · 英语阅读</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-dot"></span>
+      <span>每日打卡</span>
+    </div>
+    <div class="topbar-right">
+      <span id="streakBadge" class="streak-badge" title="连续打卡天数">🔥 0 天</span>
+      <button id="btnCheckin" class="btn-checkin">今日打卡</button>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- 阅读 -->
+    <section class="view" id="view-read">
+      <div class="read-head">
+        <div>
+          <h1 id="artTitle">加载中…</h1>
+          <div class="art-meta">
+            <span id="artLevel" class="tag"></span>
+            <span id="artWords" class="muted"></span>
+            <span id="artNewWord" class="muted"></span>
+          </div>
+        </div>
+        <div class="read-actions">
+          <button id="btnSpeakAll" class="btn-icon" title="朗读全文">🔊</button>
+        </div>
+      </div>
+
+      <article id="artBody" class="article"></article>
+
+      <div class="read-foot">
+        <div class="progress-wrap">
+          <div class="progress"><div id="readProgress" class="progress-in"></div></div>
+          <span id="readProgressText" class="muted"></span>
+        </div>
+        <span id="todayDuration" class="muted"></span>
+        <button id="btnDone" class="btn-primary">读完了，打卡</button>
+      </div>
+
+      <div class="pager">
+        <button id="btnPrev" class="btn-ghost">← 上一篇</button>
+        <span id="artIndexText" class="muted"></span>
+        <button id="btnNext" class="btn-ghost">下一篇 →</button>
+      </div>
+    </section>
+
+    <!-- 生词本 -->
+    <section class="view hidden" id="view-words">
+      <div class="section-head">
+        <h1>生词本</h1>
+        <div class="section-actions">
+          <button id="btnReview" class="btn-ghost">开始复习</button>
+          <button id="btnSpeakWords" class="btn-icon" title="朗读列表">🔊</button>
+        </div>
+      </div>
+      <div id="wordsStats" class="words-stats"></div>
+      <ul id="wordsList" class="words-list"></ul>
+      <div id="wordsEmpty" class="empty hidden">
+        <p>生词本还是空的。</p>
+        <p class="muted">阅读时点一下不认识的单词，就会自动收进来。</p>
+      </div>
+    </section>
+
+    <!-- 打卡 -->
+    <section class="view hidden" id="view-checkin">
+      <div class="section-head"><h1>打卡记录</h1></div>
+      <div class="stats-grid">
+        <div class="stat-card"><b id="stStreak">0</b><span>连续天数</span></div>
+        <div class="stat-card"><b id="stTotal">0</b><span>累计打卡</span></div>
+        <div class="stat-card"><b id="stRead">0</b><span>已读短文</span></div>
+        <div class="stat-card"><b id="stWords">0</b><span>生词数量</span></div>
+        <div class="stat-card"><b id="stTodayMin">0</b><span>今日学习(分)</span></div>
+        <div class="stat-card"><b id="stTotalMin">0.0</b><span>累计学习(时)</span></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head">
+          <h3>近 7 天学习时长</h3>
+          <span id="durTotal" class="muted"></span>
+        </div>
+        <div id="durationChart" class="duration-chart"></div>
+      </div>
+      <div class="calendar-wrap">
+        <div class="calendar-head">
+          <button id="calPrev" class="btn-icon">‹</button>
+          <span id="calTitle"></span>
+          <button id="calNext" class="btn-icon">›</button>
+        </div>
+        <div class="calendar" id="calendar"></div>
+      </div>
+    </section>
+
+    <!-- 我的 / 备份 -->
+    <section class="view hidden" id="view-me">
+      <div class="section-head"><h1>我的</h1></div>
+
+      <div class="card">
+        <h3>数据备份</h3>
+        <p class="muted">数据只存在这台设备的浏览器里。换手机或电脑时，用下面两个按钮同步。</p>
+        <div class="row">
+          <button id="btnExport" class="btn-primary">导出备份</button>
+          <button id="btnImport" class="btn-ghost">导入备份</button>
+          <input type="file" id="fileImport" accept="application/json" hidden>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>朗读</h3>
+        <div class="row">
+          <label class="field">语速
+            <input type="range" id="rateRange" min="0.6" max="1.4" step="0.05" value="0.95">
+            <span id="rateText">0.95x</span>
+          </label>
+        </div>
+        <div class="row">
+          <label class="field">声音
+            <select id="voiceSelect"></select>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>每日提醒</h3>
+        <p class="muted">开启后，每天到这个时间会提醒你打卡。保持页面打开可在页面内提醒；允许系统通知后，切到后台也能收到。</p>
+        <div class="row">
+          <label class="switch"><input type="checkbox" id="reminderToggle"> 开启每日提醒</label>
+          <label class="field narrow">时间 <input type="time" id="reminderTime" value="20:00"></label>
+          <button id="btnNotifyPerm" class="btn-ghost">开启系统通知</button>
+        </div>
+        <p id="notifyState" class="muted"></p>
+      </div>
+
+      <div class="card danger">
+        <h3>重置</h3>
+        <p class="muted">清空本机所有打卡、生词和阅读进度，不可恢复。</p>
+        <button id="btnReset" class="btn-danger">清空全部数据</button>
+      </div>
+
+      <p class="version muted">v1.1 · 本地版</p>
+    </section>
+
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab active" data-view="read"><span>📖</span>阅读</button>
+    <button class="tab" data-view="words"><span>📒</span>生词</button>
+    <button class="tab" data-view="checkin"><span>✅</span>打卡</button>
+    <button class="tab" data-view="me"><span>⚙️</span>我的</button>
+  </nav>
+
+</div>
+
+<!-- 查词抽屉 -->
+<div id="wordSheet" class="sheet-mask hidden">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-word-row">
+      <h2 id="shWord">word</h2>
+      <button id="shSpeak" class="btn-icon" title="发音">🔊</button>
+    </div>
+    <div id="shPhonetic" class="phonetic"></div>
+    <div id="shMeaning" class="meaning"></div>
+    <div class="sheet-actions">
+      <button id="shAdd" class="btn-primary">加入生词本</button>
+      <button id="shClose" class="btn-ghost">关闭</button>
+    </div>
+    <p class="sheet-tip muted">点卡片外任意处关闭</p>
+  </div>
+</div>
+
+<!-- 复习弹层 -->
+<div id="reviewMask" class="sheet-mask hidden">
+  <div class="review-card">
+    <div class="review-progress"><span id="rvIndex"></span></div>
+    <h2 id="rvWord">word</h2>
+    <div id="rvPhonetic" class="phonetic"></div>
+    <div id="rvMeaning" class="meaning hidden"></div>
+    <button id="rvReveal" class="btn-primary">显示释义</button>
+    <div class="review-actions hidden" id="rvActions">
+      <button class="btn-ghost" data-act="again">还不认识</button>
+      <button class="btn-primary" data-act="know">认识了</button>
+    </div>
+    <button id="rvClose" class="btn-icon review-close">✕</button>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="data/dict.js"></script>
+<script src="data/articles.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
