@@ -1,5 +1,5 @@
 /* Service Worker：缓存应用外壳，支持离线打开与添加到主屏幕 */
-const CACHE = "daka-v2";
+const CACHE = "daka-v3";
 const ASSETS = [
   "./index.html",
   "./css/style.css",

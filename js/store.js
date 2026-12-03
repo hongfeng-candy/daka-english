@@ -7,6 +7,14 @@
     read: {},       // 已读短文 { articleId: timestamp }
     checkins: {},   // 打卡 { 'YYYY-MM-DD': true }
     durations: {},  // 学习时长 { 'YYYY-MM-DD': 秒 }
+    tasks: {},      // 每日任务 { 'YYYY-MM-DD': { high:{done,seconds,extraMin}, low:{...}, test:{done,points} } }
+    timers: {       // 整理计时器
+      high: { running: false, startedAt: 0, accumulated: 0, dateKey: "" },
+      low:  { running: false, startedAt: 0, accumulated: 0, dateKey: "" }
+    },
+    sessions: [],   // 整理成果 [{id,date,type,seconds,summary,fileKey,fileName,createdAt}]
+    memos: [],      // 备忘录 [{id,text,remindAt,done,createdAt}]
+    ledger: [],     // 记账 [{id,amount,use,type,date,createdAt}]
     settings: {
       rate: 0.95,
       voice: "",
@@ -21,8 +29,13 @@
       const raw = localStorage.getItem(KEY);
       if (!raw) return defaults();
       const d = JSON.parse(raw);
-      return Object.assign(defaults(), d, {
-        settings: Object.assign(defaults().settings, d.settings || {})
+      const base = defaults();
+      return Object.assign(base, d, {
+        settings: Object.assign(base.settings, d.settings || {}),
+        timers: {
+          high: Object.assign(base.timers.high, (d.timers || {}).high || {}),
+          low: Object.assign(base.timers.low, (d.timers || {}).low || {})
+        }
       });
     } catch (e) {
       return defaults();
@@ -47,8 +60,9 @@
     },
 
     /* ---------- 打卡 ---------- */
-    checkin() {
-      const k = this.todayKey();
+    checkin() { return this.checkinOn(this.todayKey()); },
+    checkinOn(key) {
+      const k = key || this.todayKey();
       if (data.checkins[k]) return false;
       data.checkins[k] = true;
       this.save();
@@ -134,6 +148,139 @@
       return Object.values(data.durations).reduce((a, b) => a + b, 0);
     },
 
+    /* ---------- 每日任务 ---------- */
+    taskDay(key) {
+      const k = key || this.todayKey();
+      if (!data.tasks[k]) data.tasks[k] = {};
+      return data.tasks[k];
+    },
+    taskOf(type, key) {
+      const d = data.tasks[key || this.todayKey()];
+      return (d && d[type]) || null;
+    },
+    setTask(type, obj, key) {
+      const d = this.taskDay(key);
+      d[type] = Object.assign({}, d[type] || {}, obj);
+      this.save();
+    },
+    /* 英语：当天读了几篇，超出 1 篇即超额 */
+    englishInfo(key) {
+      const k = key || this.todayKey();
+      let count = 0;
+      Object.keys(data.read).forEach(id => {
+        const ts = data.read[id];
+        if (ts && this.todayKey(new Date(ts)) === k) count++;
+      });
+      return { count, done: count > 0, extra: Math.max(0, count - 1) };
+    },
+    /* 四个任务统一状态：done / 超额数值 */
+    taskSummary(type, key) {
+      const k = key || this.todayKey();
+      if (type === "english") return this.englishInfo(k);
+      if (type === "test") {
+        const t = this.taskOf("test", k) || {};
+        const points = t.points || 0;
+        return { done: points > 0, points, extra: Math.max(0, points - 1) };
+      }
+      const t = this.taskOf(type, k) || {};
+      const minutes = Math.round((t.seconds || 0) / 60);
+      return { done: !!t.done, minutes, extraMin: Math.max(0, minutes - 20) };
+    },
+
+    /* ---------- 整理计时器 ---------- */
+    timerOf(type) {
+      if (!data.timers[type]) {
+        data.timers[type] = { running: false, startedAt: 0, accumulated: 0, dateKey: "" };
+      }
+      return data.timers[type];
+    },
+    timerSeconds(type) {
+      const t = this.timerOf(type);
+      return Math.max(0, Math.round((t.accumulated || 0) +
+        (t.running ? (Date.now() - (t.startedAt || Date.now())) / 1000 : 0)));
+    },
+    startTimer(type) {
+      const t = this.timerOf(type);
+      if (t.running) return;
+      t.running = true;
+      t.startedAt = Date.now();
+      t.dateKey = this.todayKey();
+      this.save();
+    },
+    pauseTimer(type) {
+      const t = this.timerOf(type);
+      if (!t.running) return;
+      t.accumulated = (t.accumulated || 0) + (Date.now() - t.startedAt) / 1000;
+      t.running = false;
+      t.startedAt = 0;
+      this.save();
+    },
+    resetTimer(type) {
+      data.timers[type] = { running: false, startedAt: 0, accumulated: 0, dateKey: "" };
+      this.save();
+    },
+    resetTimersIfNewDay() {
+      ["high", "low"].forEach(type => {
+        const t = this.timerOf(type);
+        if (t.dateKey && t.dateKey !== this.todayKey()) this.resetTimer(type);
+      });
+    },
+
+    /* ---------- 整理成果 ---------- */
+    addSession(s) {
+      s.id = "s" + Date.now() + Math.random().toString(36).slice(2, 6);
+      s.createdAt = Date.now();
+      data.sessions.unshift(s);
+      this.save();
+      return s;
+    },
+    sessionsOf(key) {
+      return data.sessions.filter(x => x.date === (key || this.todayKey()));
+    },
+    removeSession(id) {
+      data.sessions = data.sessions.filter(x => x.id !== id);
+      this.save();
+    },
+
+    /* ---------- 备忘录 ---------- */
+    addMemo(text, remindAt) {
+      const m = {
+        id: "m" + Date.now() + Math.random().toString(36).slice(2, 6),
+        text, remindAt: remindAt || "", done: false, createdAt: Date.now()
+      };
+      data.memos.unshift(m);
+      this.save();
+      return m;
+    },
+    updateMemo(id, patch) {
+      const m = data.memos.find(x => x.id === id);
+      if (m) { Object.assign(m, patch); this.save(); }
+    },
+    removeMemo(id) {
+      data.memos = data.memos.filter(x => x.id !== id);
+      this.save();
+    },
+    pendingMemos() {
+      const now = Date.now();
+      return data.memos.filter(m => !m.done && m.remindAt && new Date(m.remindAt).getTime() <= now);
+    },
+
+    /* ---------- 记账 ---------- */
+    addLedger(item) {
+      item.id = "l" + Date.now() + Math.random().toString(36).slice(2, 6);
+      item.createdAt = Date.now();
+      data.ledger.unshift(item);
+      this.save();
+      return item;
+    },
+    removeLedger(id) {
+      data.ledger = data.ledger.filter(x => x.id !== id);
+      this.save();
+    },
+    ledgerOfMonth(month) {
+      return data.ledger.filter(x => String(x.date || "").slice(0, 7) === month);
+    },
+
     /* ---------- 设置 ---------- */
     settings() { return data.settings; },
     setSetting(k, v) { data.settings[k] = v; this.save(); },
@@ -146,8 +293,13 @@
       const obj = JSON.parse(text);
       const d = obj && obj.data ? obj.data : obj;
       if (!d || typeof d !== "object" || !d.words) throw new Error("文件格式不正确");
-      data = Object.assign(defaults(), d, {
-        settings: Object.assign(defaults().settings, d.settings || {})
+      const base = defaults();
+      data = Object.assign(base, d, {
+        settings: Object.assign(base.settings, d.settings || {}),
+        timers: {
+          high: Object.assign(base.timers.high, (d.timers || {}).high || {}),
+          low: Object.assign(base.timers.low, (d.timers || {}).low || {})
+        }
       });
       this.save();
     },

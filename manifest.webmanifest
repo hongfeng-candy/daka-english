@@ -1,7 +1,7 @@
 {
-  "name": "每日打卡 · 英语阅读",
+  "name": "每日打卡 · 四角星",
   "short_name": "每日打卡",
-  "description": "每日英语短文阅读、点词查音标释义、生词本与打卡",
+  "description": "英语阅读、整理计时、程序测试、备忘录与记账本",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
