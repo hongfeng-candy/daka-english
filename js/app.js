@@ -3,18 +3,24 @@
   const $$ = s => Array.from(document.querySelectorAll(s));
   const ARTICLES = window.ARTICLES || [];
 
-  /* 四项每日任务：英语 / 高压整理 / 低压整理 / 程序测试 */
+  /* 六项每日任务：前五项点亮五个星角，祈禳点亮星外光圈 */
   const TASKS = [
     { key: "english", name: "英语学习", color: "#2f6f5e", icon: "📖", view: "english" },
     { key: "high", name: "高压整理", color: "#c9772f", icon: "🔥", view: "high" },
     { key: "low", name: "低压整理", color: "#3a7bd5", icon: "🌿", view: "low" },
-    { key: "test", name: "程序测试", color: "#9b51e0", icon: "🧪", view: "test" }
+    { key: "test", name: "程序测试", color: "#9b51e0", icon: "🧪", view: "test" },
+    { key: "fitness", name: "健身", color: "#d94f70", icon: "💪", view: "fitness" },
+    { key: "prayer", name: "祈禳", color: "#b8860b", icon: "🕯️", view: "prayer" }
   ];
 
   const TIMER_META = {
     high: { name: "高压整理", icon: "🔥", color: "#c9772f", desc: "标准 20 分钟，超出部分计入超额。计时可以暂停、继续。" },
-    low: { name: "低压整理", icon: "🌿", color: "#3a7bd5", desc: "标准 20 分钟，超出部分计入超额。计时可以暂停、继续。" }
+    low: { name: "低压整理", icon: "🌿", color: "#3a7bd5", desc: "标准 20 分钟，超出部分计入超额。计时可以暂停、继续。" },
+    fitness: { name: "健身", icon: "💪", color: "#d94f70", desc: "标准 20 分钟，超出部分计入超额。完成后第五个星角点亮。" },
+    prayer: { name: "祈禳", icon: "🕯️", color: "#b8860b", desc: "标准 10 分钟，完成后星外会出现一道光圈。计时可以暂停、继续。" }
   };
+
+  function standardMin(type) { return type === "prayer" ? 10 : 20; }
 
   /* 词典体积较大，按需加载，避免阻塞首屏 */
   function dict() { return window.__DICT || {}; }
@@ -410,16 +416,21 @@
     });
   }
 
-  function starSVG(size, statuses) {
-    const angles = [0, 90, 180, 270];
-    const petals = angles.map((deg, i) => {
+  function starSVG(size, statuses, halo) {
+    const arms = [0, 72, 144, 216, 288].map((deg, i) => {
       const st = statuses[i] || { done: false, color: "#2f6f5e", scale: 1 };
       const color = st.done ? st.color : "#e8e6de";
       const tipY = 100 - 94 * (st.done ? st.scale : 1);
       return `<g transform="rotate(${deg} 100 100)">` +
-        `<path d="M100,100 L121,79 L100,${tipY.toFixed(1)} L79,79 Z" fill="${color}"/></g>`;
+        `<path d="M100,100 L123.5,67.6 L100,${tipY.toFixed(1)} L76.5,67.6 Z" fill="${color}"/></g>`;
     }).join("");
-    return `<svg viewBox="-36 -36 272 272" width="${size}" height="${size}" aria-hidden="true">${petals}</svg>`;
+    let ring = "";
+    if (halo && halo.done) {
+      const op = halo.scale > 1.001 ? 1 : 0.82;
+      ring = `<circle cx="100" cy="100" r="112" fill="none" stroke="#d9a441" stroke-width="12" opacity="${(op * 0.22).toFixed(2)}"/>` +
+        `<circle cx="100" cy="100" r="112" fill="none" stroke="#d9a441" stroke-width="2.5" opacity="${op}"/>`;
+    }
+    return `<svg viewBox="-36 -36 272 272" width="${size}" height="${size}" aria-hidden="true">${ring}${arms}</svg>`;
   }
 
   function dayDoneCount(key) {
@@ -434,11 +445,11 @@
     $("#homeWeek").textContent = `星期${week[now.getDay()]}`;
 
     const sts = statusesOf();
-    $("#homeStar").innerHTML = starSVG(230, sts);
+    $("#homeStar").innerHTML = starSVG(230, sts.slice(0, 5), sts[5]);
     const doneCount = sts.filter(s => s.done).length;
     const extraCount = sts.filter(s => s.done && s.scale > 1.001).length;
     $("#homeStarCaption").textContent =
-      `今日 ${doneCount} / 4 完成` + (extraCount ? ` · ${extraCount} 项超额` : "");
+      `今日 ${doneCount} / 6 完成` + (extraCount ? ` · ${extraCount} 项超额` : "");
 
     renderReminders();
 
@@ -452,7 +463,7 @@
       else if (info.extraMin > 0) extras.push(`${t.name} +${info.extraMin} 分`);
     });
 
-    let html = `<div class="ht-head"><h3>今日任务</h3><span class="muted">已完成 ${completed.length} / 4</span></div>`;
+    let html = `<div class="ht-head"><h3>今日任务</h3><span class="muted">已完成 ${completed.length} / 6</span></div>`;
     html += `<div class="ht-sub muted">已完成：${completed.length ? completed.map(x => x.t.name).join("、") : "暂无"}</div>`;
     html += `<div class="ht-sub muted">未完成：${pending.length ? pending.map(x => x.t.name).join("、") : "全部完成 🎉"}</div>`;
     html += `<div class="ht-sub muted">超额完成：${extras.length ? extras.join("、") : "暂无"}</div>`;
@@ -469,9 +480,10 @@
           ? `${info.points} 点${info.extra > 0 ? " · 超额 +" + info.extra + " 点" : ""}`
           : "标准 1 次";
       } else {
+        const std = info.standard || standardMin(t.key);
         detail = info.done
           ? `${info.minutes} 分钟${info.extraMin > 0 ? " · 超额 +" + info.extraMin + " 分" : ""}`
-          : `标准 20 分钟${info.minutes ? " · 已记 " + info.minutes + " 分" : ""}`;
+          : `标准 ${std} 分钟${info.minutes ? " · 已记 " + info.minutes + " 分" : ""}`;
       }
       html += `<li class="task-row ${info.done ? "done" : ""}" data-go="${t.view}">
         <span class="dot" style="background:${t.color}"></span>
@@ -536,8 +548,9 @@
       if (cnt > 0) e.classList.add("on");
       if (key === todayKey) e.classList.add("today");
       if (new Date(y, m, d) > new Date()) e.classList.add("future");
+      const sts = statusesOf(key);
       e.innerHTML = `<span class="cal-num">${d}</span>` +
-        (cnt > 0 ? `<span class="cal-star">${starSVG(30, statusesOf(key))}</span>` : "");
+        (cnt > 0 ? `<span class="cal-star">${starSVG(30, sts.slice(0, 5), sts[5])}</span>` : "");
       box.appendChild(e);
     }
   }
@@ -576,7 +589,7 @@
         <div class="timer-clock" id="clock-${type}">${fmtClock(sec)}</div>
         <div class="timer-meta">
           <span class="timer-tag" style="background:${meta.color}1a;color:${meta.color}">${info.done ? "今日已完成" : "今日未完成"}</span>
-          <span class="muted">${info.done ? `今日 ${info.minutes} 分钟${info.extraMin > 0 ? " · 超额 +" + info.extraMin + " 分" : ""}` : "满 20 分钟计完成"}</span>
+          <span class="muted">${info.done ? `今日 ${info.minutes} 分钟${info.extraMin > 0 ? " · 超额 +" + info.extraMin + " 分" : ""}` : `满 ${standardMin(type)} 分钟计完成`}</span>
         </div>
         <div class="timer-btns">
           <button class="btn-primary" data-timer="${t.running ? "pause" : "start"}" data-type="${type}">${t.running ? "暂停" : (sec > 0 ? "继续计时" : "开始计时")}</button>
@@ -585,7 +598,7 @@
         <form class="result-form hidden" id="result-${type}">
           <h3>记录成果</h3>
           <p class="muted" id="resultTime-${type}"></p>
-          <textarea id="resultText-${type}" class="textarea" rows="3" placeholder="今天整理了什么？写一句话即可"></textarea>
+          <textarea id="resultText-${type}" class="textarea" rows="3" placeholder="今天做了什么？写一句话即可"></textarea>
           <label class="file-field">上传成果文件（可选）
             <input type="file" id="resultFile-${type}">
           </label>
@@ -610,9 +623,10 @@
     const min = Math.round(sec / 60);
     const prevSec = (Store.taskOf(type) || {}).seconds || 0;
     const totalMin = Math.round((prevSec + sec) / 60);
+    const std = standardMin(type);
     $("#resultTime-" + type).textContent =
       `本次计时 ${min} 分钟，今日累计 ${totalMin} 分钟` +
-      (totalMin >= 20 ? "，满足标准，可计入完成" : "，累计满 20 分钟计完成");
+      (totalMin >= std ? "，满足标准，可计入完成" : `，累计满 ${std} 分钟计完成`);
     form.classList.remove("hidden");
     const clock = $("#clock-" + type);
     if (clock) clock.textContent = fmtClock(sec);
@@ -645,16 +659,18 @@
     const prevSec = (Store.taskOf(type) || {}).seconds || 0;
     const totalSec = prevSec + sec;
     const totalMin = Math.round(totalSec / 60);
-    Store.setTask(type, { done: totalSec >= 20 * 60, seconds: totalSec });
+    const std = standardMin(type);
+    const need = std * 60;
+    Store.setTask(type, { done: totalSec >= need, seconds: totalSec });
     Store.resetTimer(type);
 
-    if (totalSec >= 20 * 60) {
+    if (totalSec >= need) {
       Store.checkinOn();
-      toast(totalMin > 20
-        ? `完成打卡，累计 ${totalMin} 分钟，超额 ${totalMin - 20} 分钟`
+      toast(totalMin > std
+        ? `完成打卡，累计 ${totalMin} 分钟，超额 ${totalMin - std} 分钟`
         : `完成打卡，累计 ${totalMin} 分钟`);
     } else {
-      toast(`已保存成果，本次 ${min} 分钟，今日累计 ${totalMin} 分钟，未满 20 分钟暂不计完成`);
+      toast(`已保存成果，本次 ${min} 分钟，今日累计 ${totalMin} 分钟，未满 ${std} 分钟暂不计完成`);
     }
     renderAll();
   }
@@ -904,6 +920,8 @@
     if (name === "words") renderWords();
     if (name === "high") renderTimerPage("high");
     if (name === "low") renderTimerPage("low");
+    if (name === "fitness") renderTimerPage("fitness");
+    if (name === "prayer") renderTimerPage("prayer");
     if (name === "test") renderTest();
     if (name === "memo") renderMemo();
     if (name === "ledger") renderLedger();
@@ -919,6 +937,8 @@
     renderLedger();
     renderTimerPage("high");
     renderTimerPage("low");
+    renderTimerPage("fitness");
+    renderTimerPage("prayer");
     $("#streakBadge").textContent = `🔥 ${Store.streak()} 天`;
   }
 
@@ -1041,7 +1061,7 @@
     });
 
     // 整理计时（事件委托，页面会重绘）
-    ["high", "low"].forEach(type => {
+    ["high", "low", "fitness", "prayer"].forEach(type => {
       const box = $("#timer-" + type);
       box.addEventListener("click", e => {
         const btn = e.target.closest("[data-timer]");
@@ -1203,7 +1223,7 @@
     setInterval(checkReminder, 20000);
     // 计时器每秒刷新
     setInterval(() => {
-      ["high", "low"].forEach(type => {
+      ["high", "low", "fitness", "prayer"].forEach(type => {
         const t = Store.timerOf(type);
         if (!t.running) return;
         const el = $("#clock-" + type);

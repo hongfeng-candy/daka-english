@@ -8,9 +8,11 @@
     checkins: {},   // 打卡 { 'YYYY-MM-DD': true }
     durations: {},  // 学习时长 { 'YYYY-MM-DD': 秒 }
     tasks: {},      // 每日任务 { 'YYYY-MM-DD': { high:{done,seconds,extraMin}, low:{...}, test:{done,points} } }
-    timers: {       // 整理计时器
-      high: { running: false, startedAt: 0, accumulated: 0, dateKey: "" },
-      low:  { running: false, startedAt: 0, accumulated: 0, dateKey: "" }
+    timers: {       // 计时器（整理 / 健身 / 祈禳）
+      high:    { running: false, startedAt: 0, accumulated: 0, dateKey: "" },
+      low:     { running: false, startedAt: 0, accumulated: 0, dateKey: "" },
+      fitness: { running: false, startedAt: 0, accumulated: 0, dateKey: "" },
+      prayer:  { running: false, startedAt: 0, accumulated: 0, dateKey: "" }
     },
     sessions: [],   // 整理成果 [{id,date,type,seconds,summary,fileKey,fileName,createdAt}]
     memos: [],      // 备忘录 [{id,text,remindAt,done,createdAt}]
@@ -34,7 +36,9 @@
         settings: Object.assign(base.settings, d.settings || {}),
         timers: {
           high: Object.assign(base.timers.high, (d.timers || {}).high || {}),
-          low: Object.assign(base.timers.low, (d.timers || {}).low || {})
+          low: Object.assign(base.timers.low, (d.timers || {}).low || {}),
+          fitness: Object.assign(base.timers.fitness, (d.timers || {}).fitness || {}),
+          prayer: Object.assign(base.timers.prayer, (d.timers || {}).prayer || {})
         }
       });
     } catch (e) {
@@ -185,7 +189,8 @@
       }
       const t = this.taskOf(type, k) || {};
       const minutes = Math.round((t.seconds || 0) / 60);
-      return { done: !!t.done, minutes, extraMin: Math.max(0, minutes - 20) };
+      const standard = type === "prayer" ? 10 : 20;
+      return { done: !!t.done, minutes, standard, extraMin: Math.max(0, minutes - standard) };
     },
 
     /* ---------- 整理计时器 ---------- */
@@ -221,7 +226,7 @@
       this.save();
     },
     resetTimersIfNewDay() {
-      ["high", "low"].forEach(type => {
+      ["high", "low", "fitness", "prayer"].forEach(type => {
         const t = this.timerOf(type);
         if (t.dateKey && t.dateKey !== this.todayKey()) this.resetTimer(type);
       });
@@ -299,7 +304,9 @@
         settings: Object.assign(base.settings, d.settings || {}),
         timers: {
           high: Object.assign(base.timers.high, (d.timers || {}).high || {}),
-          low: Object.assign(base.timers.low, (d.timers || {}).low || {})
+          low: Object.assign(base.timers.low, (d.timers || {}).low || {}),
+          fitness: Object.assign(base.timers.fitness, (d.timers || {}).fitness || {}),
+          prayer: Object.assign(base.timers.prayer, (d.timers || {}).prayer || {})
         }
       });
       this.save();
@@ -312,7 +319,9 @@
         settings: Object.assign(base.settings, d.settings || {}),
         timers: {
           high: Object.assign(base.timers.high, (d.timers || {}).high || {}),
-          low: Object.assign(base.timers.low, (d.timers || {}).low || {})
+          low: Object.assign(base.timers.low, (d.timers || {}).low || {}),
+          fitness: Object.assign(base.timers.fitness, (d.timers || {}).fitness || {}),
+          prayer: Object.assign(base.timers.prayer, (d.timers || {}).prayer || {})
         }
       });
       this.save();

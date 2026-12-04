@@ -322,10 +322,10 @@ input[type=time],input[type=date],input[type=datetime-local],input[type=number],
 .tabbar .tab{position:relative;pointer-events:auto}
 .tab{
   flex:1;max-width:110px;display:flex;flex-direction:column;align-items:center;gap:2px;
-  padding:8px 2px;font-size:10px;color:var(--muted);font-weight:600;
-  border-radius:12px;transition:.15s;
+  padding:7px 1px;font-size:9px;color:var(--muted);font-weight:600;
+  border-radius:12px;transition:.15s;white-space:nowrap;
 }
-.tab span{font-size:18px;line-height:1.1;filter:grayscale(1);opacity:.6;transition:.15s}
+.tab span{font-size:17px;line-height:1.1;filter:grayscale(1);opacity:.6;transition:.15s}
 .tab.active{color:var(--primary);background:var(--card);box-shadow:var(--shadow)}
 .tab.active span{filter:none;opacity:1}
 
@@ -384,6 +384,6 @@ input[type=time],input[type=date],input[type=datetime-local],input[type=number],
 @media (max-width:400px){
   .home-date{font-size:18px}
   .timer-clock{font-size:46px}
-  .tab{font-size:9px;padding:7px 1px}
-  .tab span{font-size:17px}
+  .tab{font-size:8px;padding:6px 0}
+  .tab span{font-size:16px}
 }

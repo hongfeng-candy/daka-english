@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
 
@@ -118,6 +118,12 @@
     <!-- 低压整理 -->
     <section class="view hidden" id="view-low"><div id="timer-low"></div></section>
 
+    <!-- 健身 -->
+    <section class="view hidden" id="view-fitness"><div id="timer-fitness"></div></section>
+
+    <!-- 祈禳 -->
+    <section class="view hidden" id="view-prayer"><div id="timer-prayer"></div></section>
+
     <!-- 程序测试 -->
     <section class="view hidden" id="view-test">
       <div class="section-head"><h1>程序测试</h1></div>
@@ -194,6 +200,8 @@
     <button class="tab" data-view="high"><span>🔥</span>高压</button>
     <button class="tab" data-view="low"><span>🌿</span>低压</button>
     <button class="tab" data-view="test"><span>🧪</span>测试</button>
+    <button class="tab" data-view="fitness"><span>💪</span>健身</button>
+    <button class="tab" data-view="prayer"><span>🕯️</span>祈禳</button>
     <button class="tab" data-view="memo"><span>📝</span>备忘</button>
     <button class="tab" data-view="ledger"><span>💰</span>记账</button>
   </nav>
@@ -323,9 +331,9 @@
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="data/articles.js?v=7"></script>
-<script src="js/store.js?v=7"></script>
-<script src="js/app.js?v=7"></script>
-<script src="js/sync.js?v=7"></script>
+<script src="data/articles.js?v=8"></script>
+<script src="js/store.js?v=8"></script>
+<script src="js/app.js?v=8"></script>
+<script src="js/sync.js?v=8"></script>
 </body>
 </html>
