@@ -720,6 +720,7 @@
           <div class="mi-time">${m.remindAt ? "⏰ " + fmtDateTime(m.remindAt) : "未设提醒"}</div>
         </div>
         <div class="mi-tools">
+          <button class="btn-ghost small" data-memo-edit="${m.id}">编辑</button>
           <button class="btn-ghost small" data-memo-toggle="${m.id}">${m.done ? "恢复" : "完成"}</button>
           <button class="btn-icon" data-memo-del="${m.id}" title="删除">🗑</button>
         </div>
@@ -1074,6 +1075,39 @@
     // 备忘录
     $("#btnMemoAdd").addEventListener("click", addMemo);
     $("#memoList").addEventListener("click", e => {
+      const ed = e.target.closest("[data-memo-edit]");
+      if (ed) {
+        const m = Store.data.memos.find(x => x.id === ed.dataset.memoEdit);
+        const li = ed.closest(".memo-item");
+        if (!m || !li) return;
+        li.classList.add("editing");
+        li.innerHTML = `<div class="mi-edit">
+          <textarea class="textarea" rows="3" data-edit-text placeholder="备忘内容"></textarea>
+          <label class="field">提醒时间<input type="datetime-local" data-edit-time></label>
+          <div class="row">
+            <button class="btn-primary small" data-memo-save="${m.id}">保存</button>
+            <button class="btn-ghost small" data-memo-cancel="${m.id}">取消</button>
+          </div>
+        </div>`;
+        li.querySelector("[data-edit-text]").value = m.text;
+        li.querySelector("[data-edit-time]").value = m.remindAt || "";
+        li.querySelector("[data-edit-text]").focus();
+        return;
+      }
+      const save = e.target.closest("[data-memo-save]");
+      if (save) {
+        const li = save.closest(".memo-item");
+        const text = li.querySelector("[data-edit-text]").value.trim();
+        const remindAt = li.querySelector("[data-edit-time]").value || "";
+        if (!text) { toast("内容不能为空"); return; }
+        Store.updateMemo(save.dataset.memoSave, { text, remindAt });
+        toast("已保存修改");
+        renderMemo();
+        renderReminders();
+        return;
+      }
+      const cancel = e.target.closest("[data-memo-cancel]");
+      if (cancel) { renderMemo(); return; }
       const tg = e.target.closest("[data-memo-toggle]");
       if (tg) {
         const m = Store.data.memos.find(x => x.id === tg.dataset.memoToggle);
