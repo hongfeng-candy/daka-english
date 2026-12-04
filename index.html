@@ -7,11 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
-<title>每日打卡</title>
+<title>每日打卡 · 四角星</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 
@@ -236,6 +236,38 @@
     </div>
 
     <div class="card flat">
+      <h3>云同步</h3>
+      <p class="muted">同步到自己的 Supabase 项目，多台设备共用一份数据。上传的成果文件不会同步；首次使用需先建表（见说明）。</p>
+      <div class="sync-grid">
+        <label class="field">项目地址
+          <input type="url" id="syncUrl" placeholder="https://xxxx.supabase.co" autocomplete="off">
+        </label>
+        <label class="field">anon key
+          <input type="text" id="syncKey" placeholder="eyJhbGciOiJIUzI1NiIs..." autocomplete="off">
+        </label>
+        <label class="field">邮箱
+          <input type="email" id="syncEmail" placeholder="you@example.com" autocomplete="username">
+        </label>
+        <label class="field">密码
+          <input type="password" id="syncPassword" placeholder="至少 6 位" autocomplete="current-password">
+        </label>
+      </div>
+      <div class="row">
+        <button id="btnSyncLogin" class="btn-primary">登录</button>
+        <button id="btnSyncSignup" class="btn-ghost">注册</button>
+        <button id="btnSyncLogout" class="btn-ghost">退出登录</button>
+      </div>
+      <div class="row">
+        <label class="switch"><input type="checkbox" id="syncAuto" checked> 自动同步</label>
+      </div>
+      <div class="row">
+        <button id="btnSyncPush" class="btn-ghost">立即上传</button>
+        <button id="btnSyncPull" class="btn-ghost">从云恢复</button>
+      </div>
+      <p id="syncState" class="muted">未配置</p>
+    </div>
+
+    <div class="card flat">
       <h3>数据备份</h3>
       <p class="muted">数据只存在这台设备的浏览器里。换手机或电脑时，用下面两个按钮同步（上传的成果文件不包含在备份中）。</p>
       <div class="row">
@@ -291,8 +323,9 @@
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="data/articles.js?v=4"></script>
-<script src="js/store.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
+<script src="data/articles.js?v=6"></script>
+<script src="js/store.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
+<script src="js/sync.js?v=6"></script>
 </body>
 </html>

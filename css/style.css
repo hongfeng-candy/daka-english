@@ -200,7 +200,7 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .field.narrow{flex:0 0 auto;min-width:0}
 .field input[type=range]{flex:1}
 select{padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14px;max-width:100%}
-input[type=time],input[type=date],input[type=datetime-local],input[type=number],input[type=text]{
+input[type=time],input[type=date],input[type=datetime-local],input[type=number],input[type=text],input[type=url],input[type=email],input[type=password]{
   padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14px;max-width:100%;
 }
 .textarea{
@@ -209,6 +209,11 @@ input[type=time],input[type=date],input[type=datetime-local],input[type=number],
 }
 .switch{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
 .version{text-align:center;margin:20px 0 4px}
+
+/* ========== 云同步 ========== */
+.sync-grid{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.sync-grid .field{display:block}
+.sync-grid .field input{width:100%;margin-top:4px}
 
 /* ========== 整理计时 ========== */
 .timer-card{text-align:center}

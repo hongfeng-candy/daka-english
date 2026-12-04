@@ -206,8 +206,13 @@
   }
 
   /* ========== 学习时长 ========== */
+  let lastActivity = Date.now();
+  ["click", "scroll", "keydown", "touchstart"].forEach(ev => {
+    document.addEventListener(ev, () => { lastActivity = Date.now(); }, { passive: true });
+  });
   function tickDuration() {
     if (document.hidden) return;
+    if (Date.now() - lastActivity > 60000) return; // 1 分钟无操作不计入学习时长
     const v = $("#view-english");
     if (!v || v.classList.contains("hidden")) return;
     Store.addDuration(10);
@@ -603,8 +608,11 @@
     if (sec <= 0) { toast("还没有开始计时"); return; }
     Store.pauseTimer(type);
     const min = Math.round(sec / 60);
+    const prevSec = (Store.taskOf(type) || {}).seconds || 0;
+    const totalMin = Math.round((prevSec + sec) / 60);
     $("#resultTime-" + type).textContent =
-      `本次计时 ${min} 分钟` + (min >= 20 ? "，满足标准，可计入完成" : "，未满 20 分钟，保存后暂不计入完成");
+      `本次计时 ${min} 分钟，今日累计 ${totalMin} 分钟` +
+      (totalMin >= 20 ? "，满足标准，可计入完成" : "，累计满 20 分钟计完成");
     form.classList.remove("hidden");
     const clock = $("#clock-" + type);
     if (clock) clock.textContent = fmtClock(sec);
@@ -632,14 +640,21 @@
       }
     }
     Store.addSession({ date: Store.todayKey(), type, seconds: sec, summary, fileKey, fileName });
+
+    // 当日多次计时累计，避免拆成两段后永远达不到 20 分钟
+    const prevSec = (Store.taskOf(type) || {}).seconds || 0;
+    const totalSec = prevSec + sec;
+    const totalMin = Math.round(totalSec / 60);
+    Store.setTask(type, { done: totalSec >= 20 * 60, seconds: totalSec });
     Store.resetTimer(type);
 
-    if (sec >= 20 * 60) {
-      Store.setTask(type, { done: true, seconds: sec, extraMin: Math.max(0, min - 20) });
+    if (totalSec >= 20 * 60) {
       Store.checkinOn();
-      toast(min > 20 ? `完成打卡，超额 ${min - 20} 分钟` : "完成打卡！");
+      toast(totalMin > 20
+        ? `完成打卡，累计 ${totalMin} 分钟，超额 ${totalMin - 20} 分钟`
+        : `完成打卡，累计 ${totalMin} 分钟`);
     } else {
-      toast(`已保存成果，本次 ${min} 分钟，未满 20 分钟暂不计完成`);
+      toast(`已保存成果，本次 ${min} 分钟，今日累计 ${totalMin} 分钟，未满 20 分钟暂不计完成`);
     }
     renderAll();
   }
@@ -1171,6 +1186,9 @@
     });
     checkReminder();
   }
+
+  /* 供云同步模块调用 */
+  window.DakaApp = { renderAll, initArticleIndex, toast };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
