@@ -563,7 +563,7 @@
     const t = Store.timerOf(type);
     const sec = Store.timerSeconds(type);
     const info = Store.taskSummary(type);
-    const sessions = Store.sessionsOf();
+    const sessions = Store.sessionsOf().filter(s => s.type === type);
 
     const sessHtml = sessions.length
       ? `<ul class="session-list">${sessions.map(s => {
