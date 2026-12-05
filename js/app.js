@@ -14,13 +14,11 @@
   ];
 
   const TIMER_META = {
-    high: { name: "高压整理", icon: "🔥", color: "#c9772f", desc: "标准 20 分钟，超出部分计入超额。计时可以暂停、继续。" },
-    low: { name: "低压整理", icon: "🌿", color: "#3a7bd5", desc: "标准 20 分钟，超出部分计入超额。计时可以暂停、继续。" },
-    fitness: { name: "健身", icon: "💪", color: "#d94f70", desc: "标准 20 分钟，超出部分计入超额。完成后第五个星角点亮。" },
-    prayer: { name: "祈禳", icon: "🕯️", color: "#b8860b", desc: "标准 10 分钟，完成后星外会出现一道光圈。计时可以暂停、继续。" }
+    high: { name: "高压整理", icon: "🔥", color: "#c9772f", desc: "目标时间可自行修改，超出部分计入超额。计时可以暂停、继续。" },
+    low: { name: "低压整理", icon: "🌿", color: "#3a7bd5", desc: "目标时间可自行修改，超出部分计入超额。计时可以暂停、继续。" },
+    fitness: { name: "健身", icon: "💪", color: "#d94f70", desc: "目标时间可自行修改，超出部分计入超额。完成后第五个星角点亮。" },
+    prayer: { name: "祈禳", icon: "🕯️", color: "#b8860b", desc: "目标时间可自行修改，超出部分计入超额。完成后星外会出现一道光圈。" }
   };
-
-  function standardMin(type) { return type === "prayer" ? 10 : 20; }
 
   /* 词典体积较大，按需加载，避免阻塞首屏 */
   function dict() { return window.__DICT || {}; }
@@ -480,7 +478,7 @@
           ? `${info.points} 点${info.extra > 0 ? " · 超额 +" + info.extra + " 点" : ""}`
           : "标准 1 次";
       } else {
-        const std = info.standard || standardMin(t.key);
+        const std = info.standard || 20;
         detail = info.done
           ? `${info.minutes} 分钟${info.extraMin > 0 ? " · 超额 +" + info.extraMin + " 分" : ""}`
           : `标准 ${std} 分钟${info.minutes ? " · 已记 " + info.minutes + " 分" : ""}`;
@@ -589,7 +587,8 @@
         <div class="timer-clock" id="clock-${type}">${fmtClock(sec)}</div>
         <div class="timer-meta">
           <span class="timer-tag" style="background:${meta.color}1a;color:${meta.color}">${info.done ? "今日已完成" : "今日未完成"}</span>
-          <span class="muted">${info.done ? `今日 ${info.minutes} 分钟${info.extraMin > 0 ? " · 超额 +" + info.extraMin + " 分" : ""}` : `满 ${standardMin(type)} 分钟计完成`}</span>
+          <span class="muted">目标 <input class="std-input" type="number" inputmode="numeric" min="1" max="600" value="${Store.standardOf(type)}" data-std="${type}"> 分钟</span>
+          ${info.done ? `<span class="muted">今日 ${info.minutes} 分钟${info.extraMin > 0 ? " · 超额 +" + info.extraMin + " 分" : ""}</span>` : ""}
         </div>
         <div class="timer-btns">
           <button class="btn-primary" data-timer="${t.running ? "pause" : "start"}" data-type="${type}">${t.running ? "暂停" : (sec > 0 ? "继续计时" : "开始计时")}</button>
@@ -623,7 +622,7 @@
     const min = Math.round(sec / 60);
     const prevSec = (Store.taskOf(type) || {}).seconds || 0;
     const totalMin = Math.round((prevSec + sec) / 60);
-    const std = standardMin(type);
+    const std = Store.standardOf(type);
     $("#resultTime-" + type).textContent =
       `本次计时 ${min} 分钟，今日累计 ${totalMin} 分钟` +
       (totalMin >= std ? "，满足标准，可计入完成" : `，累计满 ${std} 分钟计完成`);
@@ -659,7 +658,7 @@
     const prevSec = (Store.taskOf(type) || {}).seconds || 0;
     const totalSec = prevSec + sec;
     const totalMin = Math.round(totalSec / 60);
-    const std = standardMin(type);
+    const std = Store.standardOf(type);
     const need = std * 60;
     Store.setTask(type, { done: totalSec >= need, seconds: totalSec });
     Store.resetTimer(type);
@@ -1082,6 +1081,24 @@
             renderTimerPage(type);
           }
         }
+      });
+      box.addEventListener("change", e => {
+        const inp = e.target.closest("[data-std]");
+        if (!inp) return;
+        let v = parseInt(inp.value, 10);
+        if (!v || v < 1) v = 1;
+        if (v > 600) v = 600;
+        Store.setStandard(type, v);
+        const t = Store.taskOf(type) || {};
+        const sec = t.seconds || 0;
+        if (sec > 0) {
+          const done = sec >= v * 60;
+          Store.setTask(type, { done, seconds: sec });
+          if (done) Store.checkinOn();
+        }
+        toast(`目标已改为 ${v} 分钟`);
+        renderTimerPage(type);
+        renderHome();
       });
       box.addEventListener("submit", e => {
         e.preventDefault();

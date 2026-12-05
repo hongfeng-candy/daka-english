@@ -22,7 +22,8 @@
       voice: "",
       reminderEnabled: false,
       reminderTime: "20:00",
-      lastReminder: ""
+      lastReminder: "",
+      standards: { high: 20, low: 20, fitness: 20, prayer: 10 }
     }
   });
 
@@ -189,7 +190,7 @@
       }
       const t = this.taskOf(type, k) || {};
       const minutes = Math.round((t.seconds || 0) / 60);
-      const standard = type === "prayer" ? 10 : 20;
+      const standard = this.standardOf(type);
       return { done: !!t.done, minutes, standard, extraMin: Math.max(0, minutes - standard) };
     },
 
@@ -290,6 +291,20 @@
     /* ---------- 设置 ---------- */
     settings() { return data.settings; },
     setSetting(k, v) { data.settings[k] = v; this.save(); },
+
+    /* ---------- 任务目标时间（分钟） ---------- */
+    standardOf(type) {
+      const base = defaults().settings.standards;
+      const cur = data.settings.standards || {};
+      const n = Number(cur[type]);
+      return n > 0 ? n : (base[type] || 20);
+    },
+    setStandard(type, min) {
+      data.settings.standards = Object.assign(
+        {}, defaults().settings.standards, data.settings.standards || {});
+      data.settings.standards[type] = min;
+      this.save();
+    },
 
     /* ---------- 备份 ---------- */
     exportJSON() {
