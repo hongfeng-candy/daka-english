@@ -14,10 +14,10 @@
   ];
 
   const TIMER_META = {
-    high: { name: "高压整理", icon: "🔥", color: "#c9772f", desc: "目标时间可自行修改，超出部分计入超额。计时可以暂停、继续。" },
-    low: { name: "低压整理", icon: "🌿", color: "#3a7bd5", desc: "目标时间可自行修改，超出部分计入超额。计时可以暂停、继续。" },
-    fitness: { name: "健身", icon: "💪", color: "#d94f70", desc: "目标时间可自行修改，超出部分计入超额。完成后第五个星角点亮。" },
-    prayer: { name: "祈禳", icon: "🕯️", color: "#b8860b", desc: "目标时间可自行修改，超出部分计入超额。完成后星外会出现一道光圈。" }
+    high: { name: "高压整理", icon: "🔥", color: "#c9772f", desc: "目标时间可在设置里修改，超出部分计入超额。计时可以暂停、继续。" },
+    low: { name: "低压整理", icon: "🌿", color: "#3a7bd5", desc: "目标时间可在设置里修改，超出部分计入超额。计时可以暂停、继续。" },
+    fitness: { name: "健身", icon: "💪", color: "#d94f70", desc: "目标时间可在设置里修改，超出部分计入超额。完成后第五个星角点亮。" },
+    prayer: { name: "祈禳", icon: "🕯️", color: "#b8860b", desc: "目标时间可在设置里修改，超出部分计入超额。完成后星外会出现一道光圈。" }
   };
 
   /* 词典体积较大，按需加载，避免阻塞首屏 */
@@ -580,7 +580,7 @@
         <div class="timer-clock" id="clock-${type}">${fmtClock(sec)}</div>
         <div class="timer-meta">
           <span class="timer-tag" style="background:${meta.color}1a;color:${meta.color}">${info.done ? "今日已完成" : "今日未完成"}</span>
-          <span class="muted">目标 <input class="std-input" type="number" inputmode="numeric" min="1" max="600" value="${Store.standardOf(type)}" data-std="${type}"> 分钟</span>
+          <span class="muted">目标 ${Store.standardOf(type)} 分钟</span>
           ${info.done ? `<span class="muted">今日 ${info.minutes} 分钟${info.extraMin > 0 ? " · 超额 +" + info.extraMin + " 分" : ""}</span>` : ""}
         </div>
         <div class="timer-btns">
@@ -802,8 +802,31 @@
   }
 
   /* ========== 设置 ========== */
+  function initStandardsUI() {
+    ["high", "low", "fitness", "prayer"].forEach(type => {
+      const el = $("#std-" + type);
+      if (el) el.value = Store.standardOf(type);
+    });
+  }
+
+  /* 改目标时间：今天已累计够的自动补记为完成 */
+  function applyStandard(type, v) {
+    Store.setStandard(type, v);
+    const t = Store.taskOf(type) || {};
+    const sec = t.seconds || 0;
+    if (sec > 0) {
+      const done = sec >= v * 60;
+      Store.setTask(type, { done, seconds: sec });
+      if (done) Store.checkinOn();
+    }
+    toast(`${TIMER_META[type].name}目标已改为 ${v} 分钟`);
+    renderTimerPage(type);
+    renderHome();
+  }
+
   function openSettings() {
     $("#settingsSheet").classList.remove("hidden");
+    initStandardsUI();
     initReminderUI();
   }
   function closeSettings() {
@@ -1045,24 +1068,6 @@
           }
         }
       });
-      box.addEventListener("change", e => {
-        const inp = e.target.closest("[data-std]");
-        if (!inp) return;
-        let v = parseInt(inp.value, 10);
-        if (!v || v < 1) v = 1;
-        if (v > 600) v = 600;
-        Store.setStandard(type, v);
-        const t = Store.taskOf(type) || {};
-        const sec = t.seconds || 0;
-        if (sec > 0) {
-          const done = sec >= v * 60;
-          Store.setTask(type, { done, seconds: sec });
-          if (done) Store.checkinOn();
-        }
-        toast(`目标已改为 ${v} 分钟`);
-        renderTimerPage(type);
-        renderHome();
-      });
       box.addEventListener("submit", e => {
         e.preventDefault();
         saveSession(type);
@@ -1134,6 +1139,16 @@
     // 设置
     $("#btnSettings").addEventListener("click", openSettings);
     $("#btnSettingsClose").addEventListener("click", closeSettings);
+    ["high", "low", "fitness", "prayer"].forEach(type => {
+      const el = $("#std-" + type);
+      el.addEventListener("change", () => {
+        let v = parseInt(el.value, 10);
+        if (!v || v < 1) v = 1;
+        if (v > 600) v = 600;
+        el.value = v;
+        applyStandard(type, v);
+      });
+    });
     $("#settingsSheet").addEventListener("click", e => {
       if (e.target.id === "settingsSheet") closeSettings();
     });

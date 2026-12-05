@@ -251,8 +251,9 @@ input[type=time],input[type=date],input[type=datetime-local],input[type=number],
 }
 .timer-meta{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:18px}
 .timer-tag{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
-.std-input{width:58px;padding:3px 6px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-size:14px;text-align:center;font-family:inherit}
-.std-input:focus{outline:none;border-color:var(--primary)}
+.std-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.std-grid .field{display:block;min-width:0;flex:none}
+.std-grid .field input{width:100%;margin-top:4px}
 .timer-btns{display:flex;gap:10px;justify-content:center}
 .timer-btns .btn-primary{min-width:132px}
 .result-form{
