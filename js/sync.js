@@ -230,6 +230,35 @@
     }
   }
 
+  /* 登录后：直接读取云端覆盖本机；云端为空则上传本机 */
+  async function syncAfterLogin() {
+    try {
+      await ensureAuth();
+      const row = await fetchRow();
+      if (!row) {
+        await push(true, true);
+        setStatus("云端还没有数据，已上传本机数据", "ok");
+        return;
+      }
+      applyRemote(row);
+      setStatus("已读取云端数据 " + timeText(row.updated_at), "ok");
+    } catch (e) {
+      setStatus("登录后读取云端失败：" + e.message, "err");
+    }
+  }
+
+  /* 登录后每 10 秒检查一次，有未上传的改动就上传 */
+  let pushLoop = null;
+  function startPushLoop() {
+    if (pushLoop) return;
+    pushLoop = setInterval(() => {
+      if (document.hidden) return;
+      if (!cfg.auto || !configured() || !signedIn()) return;
+      if (!cfg.lastLocalChange || ts(cfg.lastLocalChange) <= ts(cfg.lastSyncAt)) return;
+      push(false, true);
+    }, 10000);
+  }
+
   function schedulePush() {
     if (applying) return;
     if (!cfg.auto || !configured() || !signedIn()) return;
@@ -270,8 +299,9 @@
       }
       setSession(t);
       $("#syncPassword").value = "";
-      setStatus("登录成功，正在同步…", "ok");
-      await autoSync();
+      setStatus("登录成功，正在读取云端…", "ok");
+      await syncAfterLogin();
+      startPushLoop();
     } catch (e) {
       setStatus((signup ? "注册失败：" : "登录失败：") + e.message, "err");
     }
@@ -327,6 +357,7 @@
     }
 
     if (cfg.auto && configured() && signedIn()) setTimeout(autoSync, 800);
+    if (signedIn()) startPushLoop();
   }
 
   window.addEventListener("daka:save", schedulePush);

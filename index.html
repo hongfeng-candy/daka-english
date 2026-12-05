@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css?v=13">
+<link rel="stylesheet" href="css/style.css?v=14">
 </head>
 <body>
 
@@ -245,7 +245,7 @@
 
     <div class="card flat">
       <h3>云同步</h3>
-      <p class="muted">数据只备份在云端。同步到自己的 Supabase 项目，多台设备共用一份数据；换设备登录后点「从云恢复」即可。上传的成果文件不会同步；首次使用需先建表（见说明）。</p>
+      <p class="muted">数据只备份在云端，同步到自己的 Supabase 项目。登录时会直接读取云端覆盖本机，之后每 10 秒自动上传改动；多台设备可共用一份数据。上传的成果文件不会同步；首次使用需先建表（见说明）。</p>
       <div class="sync-grid">
         <label class="field">项目地址
           <input type="url" id="syncUrl" placeholder="https://xxxx.supabase.co" autocomplete="off">
@@ -323,9 +323,9 @@
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="data/articles.js?v=13"></script>
-<script src="js/store.js?v=13"></script>
-<script src="js/app.js?v=13"></script>
-<script src="js/sync.js?v=13"></script>
+<script src="data/articles.js?v=14"></script>
+<script src="js/store.js?v=14"></script>
+<script src="js/app.js?v=14"></script>
+<script src="js/sync.js?v=14"></script>
 </body>
 </html>
