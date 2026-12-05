@@ -297,7 +297,7 @@
     const info = Store.englishInfo();
     el.innerHTML = `<div class="tb-icon">📖</div>
       <div class="tb-text"><b>今日已读 ${info.count} 篇</b>
-      <span>${info.done ? (info.extra > 0 ? `超额 +${info.extra} 篇，四角星这一角会更大` : "已完成今日标准") : "标准 1 篇，读完点下方打卡"}</span></div>`;
+      <span>${info.done ? (info.extra > 0 ? `超额 +${info.extra} 篇，五角星这一角会更大` : "已完成今日标准") : "标准 1 篇，读完点下方打卡"}</span></div>`;
   }
 
   /* ========== 查词抽屉 ========== */
@@ -451,20 +451,13 @@
 
     renderReminders();
 
-    const completed = [], pending = [], extras = [];
+    const completed = [];
     TASKS.forEach(t => {
-      const info = Store.taskSummary(t.key);
-      (info.done ? completed : pending).push({ t, info });
-      if (!info.done) return;
-      if (t.key === "english" && info.extra > 0) extras.push(`${t.name} +${info.extra} 篇`);
-      else if (t.key === "test" && info.extra > 0) extras.push(`${t.name} +${info.extra} 点`);
-      else if (info.extraMin > 0) extras.push(`${t.name} +${info.extraMin} 分`);
+      if (Store.taskSummary(t.key).done) completed.push(t);
     });
 
-    let html = `<div class="ht-head"><h3>今日任务</h3><span class="muted">已完成 ${completed.length} / 6</span></div>`;
-    html += `<div class="ht-sub muted">已完成：${completed.length ? completed.map(x => x.t.name).join("、") : "暂无"}</div>`;
-    html += `<div class="ht-sub muted">未完成：${pending.length ? pending.map(x => x.t.name).join("、") : "全部完成 🎉"}</div>`;
-    html += `<div class="ht-sub muted">超额完成：${extras.length ? extras.join("、") : "暂无"}</div>`;
+    let html = `<div class="ht-head"><h3>今日任务</h3><span class="ht-count">${completed.length} / 6</span></div>`;
+    html += `<div class="ht-bar"><i style="width:${Math.round(completed.length / 6 * 100)}%"></i></div>`;
     html += `<ul class="task-list">`;
     TASKS.forEach(t => {
       const info = Store.taskSummary(t.key);
@@ -484,8 +477,8 @@
           : `标准 ${std} 分钟${info.minutes ? " · 已记 " + info.minutes + " 分" : ""}`;
       }
       html += `<li class="task-row ${info.done ? "done" : ""}" data-go="${t.view}">
-        <span class="dot" style="background:${t.color}"></span>
-        <span class="tr-main"><b>${t.icon} ${t.name}</b><em>${detail}</em></span>
+        <span class="ico" style="background:${t.color}1f">${t.icon}</span>
+        <span class="tr-main"><b>${t.name}</b><em>${detail}</em></span>
         <span class="tr-state">${info.done ? "已完成" : "未完成"}</span>
         <span class="chev">›</span>
       </li>`;
@@ -581,7 +574,7 @@
       : `<p class="muted">还没有记录。</p>`;
 
     box.innerHTML = `
-      <div class="section-head"><h1>${meta.icon} ${meta.name}</h1></div>
+      <div class="section-head"><h1><span class="ico lg" style="background:${meta.color}1f">${meta.icon}</span>${meta.name}</h1></div>
       <div class="card timer-card">
         <p class="muted">${meta.desc}</p>
         <div class="timer-clock" id="clock-${type}">${fmtClock(sec)}</div>
@@ -870,7 +863,7 @@
     try {
       if ("Notification" in window && Notification.permission === "granted") {
         new Notification("每日打卡提醒", {
-          body: "今天还有任务没完成，去点亮四角星吧～",
+          body: "今天还有任务没完成，去点亮五角星吧～",
           icon: "icon.svg",
           tag: "daka-reminder"
         });
