@@ -1,5 +1,5 @@
 /* 云同步：Supabase（Auth + PostgREST）直连
- * 配置与登录令牌单独存放，不进入数据备份；密码不落盘
+ * 配置与登录令牌单独存放，不进入云端数据；密码不落盘
  */
 (function () {
   "use strict";
@@ -315,7 +315,7 @@
       readForm();
       if (!configured()) { setStatus("请先填写项目地址和 anon key", "err"); return; }
       if (!signedIn()) { setStatus("请先登录", "err"); return; }
-      if (!confirm("用云端数据覆盖本机？建议先导出备份。")) return;
+      if (!confirm("用云端数据覆盖本机？本机未上传的内容会丢失。")) return;
       await pull(true);
     });
 

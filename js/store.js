@@ -306,26 +306,6 @@
       this.save();
     },
 
-    /* ---------- 备份 ---------- */
-    exportJSON() {
-      return JSON.stringify({ app: "daka", version: 1, exportedAt: new Date().toISOString(), data }, null, 2);
-    },
-    importJSON(text) {
-      const obj = JSON.parse(text);
-      const d = obj && obj.data ? obj.data : obj;
-      if (!d || typeof d !== "object" || !d.words) throw new Error("文件格式不正确");
-      const base = defaults();
-      data = Object.assign(base, d, {
-        settings: Object.assign(base.settings, d.settings || {}),
-        timers: {
-          high: Object.assign(base.timers.high, (d.timers || {}).high || {}),
-          low: Object.assign(base.timers.low, (d.timers || {}).low || {}),
-          fitness: Object.assign(base.timers.fitness, (d.timers || {}).fitness || {}),
-          prayer: Object.assign(base.timers.prayer, (d.timers || {}).prayer || {})
-        }
-      });
-      this.save();
-    },
     /* 用云端数据整包替换本机数据（不校验 app 包装层） */
     applyRemote(d) {
       if (!d || typeof d !== "object" || !d.words) throw new Error("云端数据格式不正确");

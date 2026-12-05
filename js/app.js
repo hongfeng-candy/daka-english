@@ -871,36 +871,6 @@
     } catch (e) { /* ignore */ }
   }
 
-  /* ========== 备份 ========== */
-  function exportBackup() {
-    const blob = new Blob([Store.exportJSON()], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    const d = new Date();
-    a.href = url;
-    a.download = `打卡备份_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast("已导出备份文件");
-  }
-
-  function importBackup(file) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        Store.importJSON(reader.result);
-        initArticleIndex();
-        renderAll();
-        toast("导入成功");
-      } catch (e) {
-        toast("导入失败：" + e.message);
-      }
-    };
-    reader.readAsText(file);
-  }
-
   /* ========== 视图切换 ========== */
   function switchView(name) {
     $$(".view").forEach(v => v.classList.add("hidden"));
@@ -1186,13 +1156,6 @@
     });
     $("#btnNotifyPerm").addEventListener("click", requestNotify);
 
-    $("#btnExport").addEventListener("click", exportBackup);
-    $("#btnImport").addEventListener("click", () => $("#fileImport").click());
-    $("#fileImport").addEventListener("change", e => {
-      const f = e.target.files[0];
-      if (f) importBackup(f);
-      e.target.value = "";
-    });
     $("#btnReset").addEventListener("click", () => {
       if (confirm("确定清空全部数据？此操作不可恢复。")) {
         Store.reset();
